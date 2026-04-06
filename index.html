@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robot Refleksi Ceria</title>
+    <style>
+        /* Background yang Colorful & Menarik */
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            margin: 0;
+        }
+
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .robot-container {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 30px;
+            border-radius: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            max-width: 450px;
+            width: 100%;
+            border: 5px solid #fff;
+        }
+
+        /* Animasi Robot Melompat Sikit */
+        .robot-head {
+            background-color: #a2d2ff;
+            border: 4px solid #333;
+            border-radius: 20px;
+            padding: 15px;
+            margin-bottom: 15px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .robot-title {
+            background: #ff4757;
+            color: white;
+            font-weight: bold;
+            padding: 8px 20px;
+            border-radius: 50px;
+            display: inline-block;
+            margin-bottom: 10px;
+            box-shadow: 2px 2px 0px #333;
+        }
+
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .refleksi-btn {
+            border: 3px solid transparent;
+            border-radius: 15px;
+            padding: 18px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            transition: all 0.3s;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .btn-hijau { background-color: #2ed573; border-bottom: 5px solid #26af5c; }
+        .btn-kuning { background-color: #ffa502; border-bottom: 5px solid #e19302; }
+        .btn-merah { background-color: #ff4757; border-bottom: 5px solid #cf3a46; }
+
+        .refleksi-btn:hover { transform: scale(1.05); }
+        .refleksi-btn:active { transform: translateY(4px); border-bottom: 2px solid transparent; }
+
+        /* Whiteboard */
+        #whiteboard-section {
+            margin-top: 25px;
+            display: none;
+            width: 100%;
+        }
+
+        .canvas-container {
+            border: 4px dashed #ff4757;
+            background-color: white;
+            border-radius: 15px;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        canvas { display: block; background: #fff; cursor: url('https://cdn-icons-png.flaticon.com/32/595/595537.png'), auto; }
+
+        .controls {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .clear-btn {
+            flex: 1;
+            background: #747d8c;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<audio id="sound-click" src="https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3"></audio>
+<audio id="sound-success" src="https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3"></audio>
+<audio id="sound-bg" src="https://www.chosic.com/wp-content/uploads/2021/04/Funny-Kids.mp3" loop></audio>
+
+<div class="robot-container">
+    <div class="robot-head">
+        <div class="robot-title">Robot Refleksi</div>
+        <div style="font-size: 60px;">🤖</div>
+        <p style="font-weight: bold; color: #2f3542;">Adakah anda faham peraturan makmal hari ini?</p>
+        <button onclick="startMusic()" style="font-size: 10px; background: none; border: 1px solid #ccc; border-radius: 5px; cursor: pointer;">Pasang Muzik 🎵</button>
+    </div>
+
+    <div class="button-group">
+        <button class="refleksi-btn btn-hijau" onclick="pilihRefleksi('faham')">
+            😊 Saya faham!
+        </button>
+        <button class="refleksi-btn btn-kuning" onclick="pilihRefleksi('kurang')">
+            🤨 Kurang faham...
+        </button>
+        <button class="refleksi-btn btn-merah" onclick="pilihRefleksi('tidak')">
+            😭 Tak faham...
+        </button>
+    </div>
+
+    <div id="whiteboard-section">
+        <p><strong>Gunakan jari untuk tulis di "Whiteboard" ini:</strong></p>
+        <div class="canvas-container">
+            <canvas id="whiteboard" width="350" height="250"></canvas>
+        </div>
+        <div class="controls">
+            <button class="clear-btn" onclick="padamCanvas()">Padam</button>
+            <button class="clear-btn" style="background:#2ed573" onclick="hantar()">Hantar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const whiteboard = document.getElementById('whiteboard');
+    const ctx = whiteboard.getContext('2d');
+    const sectionWB = document.getElementById('whiteboard-section');
+    const soundClick = document.getElementById('sound-click');
+    const soundSuccess = document.getElementById('sound-success');
+    const soundBg = document.getElementById('sound-bg');
+    let drawing = false;
+
+    function startMusic() {
+        soundBg.volume = 0.3;
+        soundBg.play();
+    }
+
+    function pilihRefleksi(status) {
+        soundClick.play();
+        if (status === 'kurang' || status === 'tidak') {
+            sectionWB.style.display = 'block';
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        } else {
+            sectionWB.style.display = 'none';
+            soundSuccess.play();
+            alert("Hebat! Anda Hero Makmal Komputer! 🌟");
+        }
+    }
+
+    function hantar() {
+        soundSuccess.play();
+        alert("Terima kasih! Cikgu akan baca luahan anda. ❤️");
+        padamCanvas();
+        sectionWB.style.display = 'none';
+    }
+
+    // Drawing Logic
+    function getPos(e) {
+        const rect = whiteboard.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    function startDrawing(e) {
+        drawing = true;
+        const pos = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+    }
+
+    function draw(e) {
+        if (!drawing) return;
+        e.preventDefault();
+        const pos = getPos(e);
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#2f3542';
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+    }
+
+    function stopDrawing() { drawing = false; }
+
+    whiteboard.addEventListener('mousedown', startDrawing);
+    whiteboard.addEventListener('mousemove', draw);
+    whiteboard.addEventListener('mouseup', stopDrawing);
+    whiteboard.addEventListener('touchstart', startDrawing);
+    whiteboard.addEventListener('touchmove', draw);
+    whiteboard.addEventListener('touchend', stopDrawing);
+
+    function padamCanvas() { ctx.clearRect(0, 0, whiteboard.width, whiteboard.height); }
+</script>
+
+</body>
+</html>
